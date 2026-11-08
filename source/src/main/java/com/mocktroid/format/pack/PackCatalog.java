@@ -72,11 +72,16 @@ public final class PackCatalog {
 
     public static byte[] extractDecompressed(Path pakFile, PackAsset asset) throws IOException {
         try (RandomAccessFile raf = new RandomAccessFile(pakFile.toFile(), "r")) {
-            int length = Math.toIntExact(asset.size());
-            byte[] raw = new byte[length];
-            raf.seek(asset.offset());
-            raf.readFully(raw);
-            return Compression.decompressAsset(raw, 0, length, asset.decompressedSize());
+            return extractDecompressed(raf, asset);
         }
+    }
+
+    /** Same, from a pak that's already open -- for pulling many assets out of one pak. */
+    public static byte[] extractDecompressed(RandomAccessFile raf, PackAsset asset) throws IOException {
+        int length = Math.toIntExact(asset.size());
+        byte[] raw = new byte[length];
+        raf.seek(asset.offset());
+        raf.readFully(raw);
+        return Compression.decompressAsset(raw, 0, length, asset.decompressedSize());
     }
 }

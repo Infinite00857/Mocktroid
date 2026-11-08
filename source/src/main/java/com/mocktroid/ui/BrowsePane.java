@@ -62,6 +62,8 @@ public final class BrowsePane extends VBox {
     private final TextField filterField = new TextField();
     private final StackPane filterBox = new StackPane();
     private final Button paksButton = new Button("Paks \u25BE");
+    private final Button exportButton = new Button("Export\u2026");
+    private Runnable onBatchExport = () -> {};
     private final ComboBox<SortOption> sortBox = new ComboBox<>();
 
     private AssetCategory currentCategory;
@@ -121,7 +123,12 @@ public final class BrowsePane extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox row = new HBox(8, paksButton, spacer, sortBox);
+        exportButton.getStyleClass().add("settings-secondary-button");
+        exportButton.setTooltip(new javafx.scene.control.Tooltip(
+            "Export several assets at once: what's shown in the list, or whole paks, as raw data or converted sounds"));
+        exportButton.setOnAction(e -> onBatchExport.run());
+
+        HBox row = new HBox(8, paksButton, exportButton, spacer, sortBox);
         row.setAlignment(Pos.CENTER_LEFT);
         return row;
     }
@@ -393,16 +400,7 @@ public final class BrowsePane extends VBox {
             return;
         }
 
-        String needle = filterField.getText() == null ? "" : filterField.getText().toLowerCase();
-        List<AssetEntry> filtered = new ArrayList<>();
-        for (AssetEntry entry : currentCategory.entries()) {
-            boolean nameOk = matchesFilter(entry, needle);
-            boolean pakOk = allPaksSelected || selectedPaks.contains(entry.sourcePakName());
-            if (nameOk && pakOk) {
-                filtered.add(entry);
-            }
-        }
-        sortEntries(filtered);
+        List<AssetEntry> filtered = shownEntries();
 
         AssetCategory view = new AssetCategory(currentCategory.type(), currentCategory.label());
         view.entries().setAll(FXCollections.observableArrayList(filtered));
@@ -476,6 +474,39 @@ public final class BrowsePane extends VBox {
         viewSlot.getChildren().setAll(grid ? gridView : listView);
     }
 
+    /** The entries the list/grid shows right now: current tab, search and pak filter, sorted. */
+    public List<AssetEntry> shownEntries() {
+        if (currentCategory == null) {
+            return List.of();
+        }
+        String needle = filterField.getText() == null ? "" : filterField.getText().toLowerCase();
+        List<AssetEntry> shown = new ArrayList<>();
+        for (AssetEntry entry : currentCategory.entries()) {
+            boolean nameOk = matchesFilter(entry, needle);
+            boolean pakOk = allPaksSelected || selectedPaks.contains(entry.sourcePakName());
+            if (nameOk && pakOk) {
+                shown.add(entry);
+            }
+        }
+        sortEntries(shown);
+        return shown;
+    }
+
+    /** Pak file names ticked in the Paks filter, or null when every pak is. */
+    public Set<String> selectedPakNames() {
+        return allPaksSelected ? null : Set.copyOf(selectedPaks);
+    }
+
+    /** The tab being browsed, or null. */
+    public AssetCategory currentCategory() {
+        return currentCategory;
+    }
+
+    /** What the Export… button next to Paks does (RootLayout opens the batch export dialog). */
+    public void setOnBatchExport(Runnable r) {
+        onBatchExport = r;
+    }
+
     /** Right-click on an entry in whichever view is active. */
     public void setOnMenu(EntryMenuHandler onMenu) {
         listView.setOnMenu(onMenu);
@@ -521,16 +552,7 @@ public final class BrowsePane extends VBox {
         if (currentCategory == null) {
             return null;
         }
-        String needle = filterField.getText() == null ? "" : filterField.getText().toLowerCase();
-        List<AssetEntry> shown = new ArrayList<>();
-        for (AssetEntry entry : currentCategory.entries()) {
-            boolean nameOk = matchesFilter(entry, needle);
-            boolean pakOk = allPaksSelected || selectedPaks.contains(entry.sourcePakName());
-            if (nameOk && pakOk) {
-                shown.add(entry);
-            }
-        }
-        sortEntries(shown);
+        List<AssetEntry> shown = shownEntries();
         int index = shown.indexOf(current);
         int target = index + delta;
         return index < 0 || target < 0 || target >= shown.size() ? null : shown.get(target);

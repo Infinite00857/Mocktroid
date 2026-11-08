@@ -44,6 +44,7 @@ Point it at a romfs dump and browse textures, 3D models, animations, sounds and 
 - **Sounds (CSMP)** - decoded with `vgmstream-cli`, with waveform view, loop markers, loop count, autoplay and duration sorting.
 - **Videos (FMV0)** - plays the game's embedded MP4s (WebM ones are converted via `ffmpeg`).
 - **Export** - models to OBJ/MTL or glTF 2.0, sounds to WAV/FLAC/OGG/MP3, videos to MP4, animated textures to GIF/WebP.
+- **Raw extraction and batch export** - right-click any asset for **Export raw data** (decompressed, in the game's own format, e.g. `.csmp`). The **Export…** button next to **Paks** exports everything the list shows, or every asset inside the selected paks (including types with no tab), as raw data or with sounds converted to WAV/FLAC/OGG/MP3. Optional folders per pak and per type, plus a `manifest.tsv` mapping files to GUIDs and paks.
 - **Quality-of-life** - thumbnail and waveform caches, derived asset names (from skin, material and string tables), custom renames keyed by GUID (import/export supported), update-romfs overlay support, and a custom-chrome window styled after the game's Logbook.
 
 ## Requirements

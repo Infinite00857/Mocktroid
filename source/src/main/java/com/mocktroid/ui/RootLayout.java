@@ -86,6 +86,7 @@ public final class RootLayout extends StackPane {
             }
         });
         browsePane.setOnMenu(this::showEntryMenu);
+        browsePane.setOnBatchExport(this::openBatchExport);
         browsePane.watchNames(library);
         library.applyCustomNames();
         // F2 renames the asset being previewed (unless a text field has the key).
@@ -151,10 +152,76 @@ public final class RootLayout extends StackPane {
         copyName.setOnAction(e -> copyToClipboard(entry.displayName()));
         javafx.scene.control.MenuItem copyId = new javafx.scene.control.MenuItem("Copy GUID");
         copyId.setOnAction(e -> copyToClipboard(com.mocktroid.library.CustomNames.keyOf(entry)));
+        javafx.scene.control.MenuItem exportRaw = new javafx.scene.control.MenuItem("Export raw data\u2026");
+        exportRaw.setDisable(!(entry.sourceRef() instanceof com.mocktroid.library.PakAssetRef));
+        exportRaw.setOnAction(e -> exportRaw(entry));
+        javafx.scene.control.MenuItem batch = new javafx.scene.control.MenuItem("Batch export\u2026");
+        batch.setOnAction(e -> openBatchExport());
         javafx.scene.control.ContextMenu menu = new javafx.scene.control.ContextMenu(
-            rename, reset, new javafx.scene.control.SeparatorMenuItem(), copyName, copyId);
+            rename, reset, new javafx.scene.control.SeparatorMenuItem(), copyName, copyId,
+            new javafx.scene.control.SeparatorMenuItem(), exportRaw, batch);
         menu.getStyleClass().add("mocktroid-menu");
         menu.show(node, x, y);
+    }
+
+    /** Saves one asset's bytes, decompressed but otherwise untouched (e.g. a .csmp sound). */
+    private void exportRaw(AssetEntry entry) {
+        if (!(entry.sourceRef() instanceof com.mocktroid.library.PakAssetRef ref) || getScene() == null) {
+            return;
+        }
+        String fileName = com.mocktroid.export.BatchExporter.rawFileName(entry.displayName(), ref.asset());
+        String ext = fileName.substring(fileName.lastIndexOf('.') + 1);
+        javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+        chooser.setTitle("Export raw data: " + entry.displayName());
+        chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter(
+            "Raw " + ext.toUpperCase() + " (*." + ext + ")", "*." + ext));
+        chooser.setInitialFileName(fileName);
+        java.io.File file = chooser.showSaveDialog(getScene().getWindow());
+        if (file == null) {
+            return;
+        }
+        java.nio.file.Path target = file.getName().toLowerCase().endsWith("." + ext)
+            ? file.toPath() : file.toPath().resolveSibling(file.getName() + "." + ext);
+        Thread thread = new Thread(() -> {
+            try {
+                byte[] data = com.mocktroid.format.pack.PackCatalog.extractDecompressed(ref.pakFile(), ref.asset());
+                java.nio.file.Files.write(target, data);
+            } catch (Exception | OutOfMemoryError ex) {
+                String msg = ex.getMessage();
+                javafx.application.Platform.runLater(() -> {
+                    javafx.scene.control.Alert alert = new javafx.scene.control.Alert(
+                        javafx.scene.control.Alert.AlertType.ERROR, "Couldn't export " + entry.displayName() + ": " + msg);
+                    alert.initOwner(getScene().getWindow());
+                    alert.showAndWait();
+                });
+            }
+        }, "raw-export");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    /** Opens the batch export dialog for what the browse pane shows / the paks it has selected. */
+    private void openBatchExport() {
+        if (getScene() == null) {
+            return;
+        }
+        com.mocktroid.model.AssetCategory category = browsePane.currentCategory();
+        java.util.Set<String> pakNames = browsePane.selectedPakNames();
+        java.util.List<java.nio.file.Path> paks = library.paks().stream()
+            .filter(p -> pakNames == null || pakNames.contains(p.getFileName().toString()))
+            .toList();
+        // Readable names (custom / derived) for assets the pak only knows by GUID.
+        java.util.Map<java.util.UUID, String> names = new java.util.HashMap<>();
+        for (com.mocktroid.model.AssetCategory c : library.categories().values()) {
+            for (AssetEntry e : c.entries()) {
+                if (e.sourceRef() instanceof com.mocktroid.library.PakAssetRef ref
+                    && (e.hasCustomName() || e.hasDerivedName())) {
+                    names.putIfAbsent(ref.asset().assetId(), e.displayName());
+                }
+            }
+        }
+        BatchExportDialog.show(getScene().getWindow(), browsePane.shownEntries(),
+            category == null ? "current" : category.label(), paks, names::get);
     }
 
     private static void copyToClipboard(String text) {

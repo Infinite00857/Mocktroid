@@ -673,3 +673,26 @@
     -fx-background-color: rgba(79, 216, 240, 0.85);
     -fx-text-fill: #04121a;
 }
+
+/* ---------- Batch export dialog ---------- */
+.batch-export-card {
+    -fx-background-color: #0a1a26;
+    -fx-border-color: rgba(79,216,240,0.4);
+    -fx-border-width: 1;
+    -fx-font-size: 13px;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.6), 24, 0.2, 0, 4);
+}
+.batch-export-section {
+    -fx-text-fill: #4fd8f0;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+.settings-radio { -fx-text-fill: #a9d8e4; }
+.settings-radio .radio {
+    -fx-background-color: rgba(12, 32, 46, 0.7);
+    -fx-border-color: rgba(79,216,240,0.4);
+    -fx-border-radius: 1em;
+    -fx-background-radius: 1em;
+}
+.settings-radio:selected .dot { -fx-background-color: #4fd8f0; }
+.settings-radio:disabled, .settings-checkbox:disabled { -fx-opacity: 0.45; }

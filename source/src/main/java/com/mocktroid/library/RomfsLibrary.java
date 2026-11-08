@@ -48,6 +48,7 @@ public final class RomfsLibrary {
             }
         }
         List<Path> paks = List.copyOf(byRelative.values());
+        library.setPaks(paks);
 
         for (Path pak : paks) {
             List<PackAsset> assets;

@@ -36,6 +36,17 @@ public final class AssetLibrary {
         return index.values();
     }
 
+    /** Every pak that was scanned (after update-romfs overrides), in scan order. */
+    private volatile java.util.List<java.nio.file.Path> paks = java.util.List.of();
+
+    public java.util.List<java.nio.file.Path> paks() {
+        return paks;
+    }
+
+    public void setPaks(java.util.List<java.nio.file.Path> paks) {
+        this.paks = java.util.List.copyOf(paks);
+    }
+
     /** For each model GUID, the CHPR characters that use it (where its animation clips live). */
     private volatile Map<UUID, java.util.List<UUID>> charactersByModel = Map.of();
 
